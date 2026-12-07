@@ -1,6 +1,6 @@
 package main
 
-func ww(c : int) {
+func ww(c int) {
 	print(c)
 }
 

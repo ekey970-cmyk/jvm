@@ -87,7 +87,6 @@ ast::Param Parser::parseParam() {
     ast::Param param;
     param.name = name.text;
     param.line = name.line;
-    expect(TokenType::Colon, "':' after parameter name");
     param.type = parseType();
     return param;
 }
@@ -199,7 +198,7 @@ ast::StmtPtr Parser::parseVarDecl() {
     auto decl = std::make_unique<ast::VarDecl>();
     decl->line = keyword.line;
     decl->name = name.text;
-    if (match(TokenType::Colon)) {
+    if (check(TokenType::Ident)) {
         decl->type = parseType();
     }
     if (match(TokenType::Assign)) {
