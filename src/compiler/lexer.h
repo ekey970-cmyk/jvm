@@ -61,6 +61,8 @@ enum class TokenType {
     True,
     False,
     Nil,
+
+    Package,
 };
 
 inline const std::unordered_map<std::string, TokenType> KEYWORDS = {
@@ -76,6 +78,7 @@ inline const std::unordered_map<std::string, TokenType> KEYWORDS = {
     {"true", TokenType::True},
     {"false", TokenType::False},
     {"nil", TokenType::Nil},
+    {"package", TokenType::Package},
 };
 
 struct Token {

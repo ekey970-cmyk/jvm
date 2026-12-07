@@ -48,6 +48,11 @@ ast::Module Parser::parse() {
     ast::Module module;
     while (match(TokenType::Semicolon)) {
     }
+    if (match(TokenType::Package)) {
+        expect(TokenType::Ident, "package name");
+        while (match(TokenType::Semicolon)) {
+        }
+    }
     while (!check(TokenType::Eof)) {
         module.funcs.push_back(parseFunc());
         while (match(TokenType::Semicolon)) {
