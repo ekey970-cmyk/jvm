@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <vector>
+#include <utility>
 #include <unordered_map>
 
 #include "compiler/parser.h"
@@ -13,6 +15,7 @@ class Generator {
     Program out;
     std::unordered_map<std::string, size_t> funcAddr;
     std::unordered_map<std::string, uint8_t> vars;
+    std::vector<std::pair<size_t, std::string>> calls;
     size_t top = 0;
 
     size_t emit(Instruction ins) {
@@ -24,6 +27,11 @@ class Generator {
         funcAddr[f.name] = out.code.size();
         vars.clear();
         top = 0;
+
+        for (size_t i = 0; i < f.params.size(); i += 1) {
+            vars[f.params[i].name] = top ++;
+        }
+
         genBlock(*f.body);
         emit(Instruction::ABC(RET, 0));
     }
@@ -100,6 +108,15 @@ class Generator {
             return;
         }
 
+        if (auto *e = dynamic_cast<const ast::Return *>(&s)) {
+            uint8_t r = 0;
+            if (e->value) {
+                r = genExpr(*e->value);
+            }
+            emit(Instruction::ABC(RET, r));
+            return;
+        }
+
         if (auto *e = dynamic_cast<const ast::Block *>(&s)) {
             genBlock(*e);
             return;
@@ -130,6 +147,22 @@ class Generator {
                     emit(Instruction::ABC(IN, r));
                     return r;
                 }
+
+                uint8_t base = top;
+                top += call->args.size();
+
+                for (size_t i = 0; i < call->args.size(); i++) {
+                    uint8_t r = genExpr(*call->args[i]);
+                    emit(Instruction::ABC(MV, base + i, r));
+                }
+
+                size_t at = emit(Instruction::AD(CALL, base, 0));
+                calls.push_back({at, name->name});
+
+                if (call->args.empty()) {
+                    top++;
+                }
+                return base;
             }
         }
         if (auto *ident = dynamic_cast<const ast::Ident *>(&e)) {
@@ -162,7 +195,6 @@ class Generator {
             case TokenType::Rem:
                 emit(Instruction::ABC(MOD, rr, rleft, rright));
                 break;
-
             case TokenType::Eql:
                 emit(Instruction::ABC(EQ, rr, rleft, rright));
                 break;
@@ -193,6 +225,7 @@ public:
     Program generate(const ast::Module &module) {
         out = {};
         funcAddr.clear();
+        calls.clear();
 
         size_t callMain = emit(Instruction::AD(CALL, 0, 0));
         emit(Instruction::ABC(STP, 0));
@@ -206,6 +239,14 @@ public:
             throw std::runtime_error("function 'main' not found");
         }
         out.code[callMain] = Instruction::AD(CALL, 0, static_cast<int32_t>(it->second));
+
+        for (const auto &[at, fname] : calls) {
+            auto f = funcAddr.find(fname);
+            if (f == funcAddr.end()) {
+                throw std::runtime_error("unknown function '" + fname + "'");
+            }
+            out.code[at] = Instruction::AD(CALL, out.code[at].a(), static_cast<int32_t>(f->second));
+        }
 
         return out;
     }
