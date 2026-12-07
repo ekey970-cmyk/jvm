@@ -131,10 +131,12 @@ const std::unordered_map<std::string, OpInfo> ops = {
     {"F2I",     {F2I,     {parse_register, parse_register, nullptr,        nullptr}}},
 
     {"EQ",      {EQ,      {parse_register, parse_register, parse_register, nullptr}}},
+    {"NE",      {NE,      {parse_register, parse_register, parse_register, nullptr}}},
     {"LT",      {LT,      {parse_register, parse_register, parse_register, nullptr}}},
     {"LE",      {LE,      {parse_register, parse_register, parse_register, nullptr}}},
 
     {"FEQ",     {FEQ,     {parse_register, parse_register, parse_register, nullptr}}},
+    {"FNE",     {FNE,     {parse_register, parse_register, parse_register, nullptr}}},
     {"FLT",     {FLT,     {parse_register, parse_register, parse_register, nullptr}}},
     {"FLE",     {FLE,     {parse_register, parse_register, parse_register, nullptr}}},
 
@@ -143,6 +145,14 @@ const std::unordered_map<std::string, OpInfo> ops = {
 
     {"PR",      {PR,      {parse_register, nullptr,        nullptr,        nullptr}}},
     {"FPR",     {FPR,     {parse_register, nullptr,        nullptr,        nullptr}}},
+    {"CPR",     {CPR,     {parse_register, nullptr,        nullptr,        nullptr}}},
+
+    {"NOT",     {NOT,     {parse_register, parse_register, nullptr,        nullptr}}},
+    {"BAND",    {BAND,    {parse_register, parse_register, parse_register, nullptr}}},
+    {"BOR",     {BOR,     {parse_register, parse_register, parse_register, nullptr}}},
+    {"BXOR",    {BXOR,    {parse_register, parse_register, parse_register, nullptr}}},
+    {"SHL",     {SHL,     {parse_register, parse_register, parse_register, nullptr}}},
+    {"SHR",     {SHR,     {parse_register, parse_register, parse_register, nullptr}}},
 
     {"CALL",    {CALL,    {parse_register, nullptr,        nullptr,        parse_unsigned16}}},
     {"RET",     {RET,     {parse_register, nullptr,        nullptr,        nullptr}}},

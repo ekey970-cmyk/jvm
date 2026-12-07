@@ -38,10 +38,12 @@ const std::unordered_map<Opcode, OpInfo> op_table = {
     {F2I,     {Format::Abc, true,  true,  false, DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Float, RegType::Any}}},
 
     {EQ,      {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Int,   RegType::Int}}},
+    {NE,      {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Int,   RegType::Int}}},
     {LT,      {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Int,   RegType::Int}}},
     {LE,      {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Int,   RegType::Int}}},
 
     {FEQ,     {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Float, RegType::Float}}},
+    {FNE,     {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Float, RegType::Float}}},
     {FLT,     {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Float, RegType::Float}}},
     {FLE,     {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Float, RegType::Float}}},
 
@@ -49,6 +51,14 @@ const std::unordered_map<Opcode, OpInfo> op_table = {
     {FIN,     {Format::Abc, true,  false, false, DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Any,   RegType::Any}}},
     {PR,      {Format::Abc, true,  false, false, DCheck::None,     ControlFlow::Normal,       {RegType::Int,   RegType::Any,   RegType::Any}}},
     {FPR,     {Format::Abc, true,  false, false, DCheck::None,     ControlFlow::Normal,       {RegType::Float, RegType::Any,   RegType::Any}}},
+    {CPR,     {Format::Abc, true,  false, false, DCheck::None,     ControlFlow::Normal,       {RegType::Int,   RegType::Any,   RegType::Any}}},
+
+    {NOT,     {Format::Abc, true,  true,  false, DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Int,   RegType::Any}}},
+    {BAND,    {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Int,   RegType::Int}}},
+    {BOR,     {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Int,   RegType::Int}}},
+    {BXOR,    {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Int,   RegType::Int}}},
+    {SHL,     {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Int,   RegType::Int}}},
+    {SHR,     {Format::Abc, true,  true,  true,  DCheck::None,     ControlFlow::Normal,       {RegType::Any,   RegType::Int,   RegType::Int}}},
 
     {CALL,    {Format::Ad,  true,  false, false, DCheck::Jump,     ControlFlow::Call,         {RegType::Any,   RegType::Any,   RegType::Any}}},
     {RET,     {Format::Abc, true,  false, false, DCheck::None,     ControlFlow::Return,       {RegType::Any,   RegType::Any,   RegType::Any}}},
@@ -147,8 +157,9 @@ void write_result(const Program& program, const Instruction& ins, std::vector<Re
     switch(ins.opcode()) {
     case LI: case IN:
     case LOAD8:
-    case EQ:  case LT:  case LE:
-    case FEQ: case FLT: case FLE:
+    case EQ:  case NE:  case LT:  case LE:
+    case FEQ: case FNE: case FLT: case FLE:
+    case NOT: case BAND: case BOR: case BXOR: case SHL: case SHR:
     case F2I:
         state[ins.a()] = RegType::Int;
         break;
@@ -200,7 +211,7 @@ void Verifier::warning(size_t pc, const std::string& message) {
 std::vector<VerifyError> Verifier::verify() {
     errors.clear();
     ptr_maps.clear();
-    for(size_t pc = 0; pc < program.code.size(); pc++) 
+    for(size_t pc = 0; pc < program.code.size(); pc++)
         check_instruction(pc, program.code[pc]);
     check_program();
     return errors;

@@ -84,9 +84,12 @@ const std::vector<VM::Handler>& VM::handlers() {
         };
 
         t[EQ] = [](VM& v, I i) { v.setIntA(i, v.ib(i) == v.ic(i)); };
+        t[NE]  = [](VM& v, I i) { v.setIntA(i, v.ib(i) != v.ic(i)); };
         t[LT] = [](VM& v, I i) { v.setIntA(i, v.ib(i) < v.ic(i)); };
         t[LE] = [](VM& v, I i) { v.setIntA(i, v.ib(i) <= v.ic(i)); };
+
         t[FEQ] = [](VM& v, I i) { v.setIntA(i, v.fb(i) == v.fc(i)); };
+        t[FNE] = [](VM& v, I i) { v.setIntA(i, v.fb(i) != v.fc(i)); };
         t[FLT] = [](VM& v, I i) { v.setIntA(i, v.fb(i) < v.fc(i)); };
         t[FLE] = [](VM& v, I i) { v.setIntA(i, v.fb(i) <= v.fc(i)); };
 
@@ -102,11 +105,24 @@ const std::vector<VM::Handler>& VM::handlers() {
                 throw VMError("FIN: expected a number", v.pc - 1, i);
             v.setFloatA(i, x);
         };
-        t[PR] = [](VM& v, I i) {
-            std::cout << v.ia(i) << "\n";
+        t[PR] = [](VM& v, I i) { std::cout << v.ia(i); };
+        t[FPR] = [](VM& v, I i) { std::cout << v.fa(i); };
+        t[CPR] = [](VM& v, I i) { std::cout << static_cast<char>(v.ia(i)); };
+
+        t[NOT]  = [](VM& v, I i) { v.setIntA(i, v.ib(i) == 0); };
+        t[BAND] = [](VM& v, I i) { v.setIntA(i, v.ib(i) & v.ic(i)); };
+        t[BOR]  = [](VM& v, I i) { v.setIntA(i, v.ib(i) | v.ic(i)); };
+        t[BXOR] = [](VM& v, I i) { v.setIntA(i, v.ib(i) ^ v.ic(i)); };
+
+        t[SHL] = [](VM& v, I i) {
+            int64_t s = v.ic(i);
+            if (s < 0) throw VMError("negative shift", v.pc - 1, i);
+            v.setIntA(i, s >= 64 ? 0 : static_cast<int64_t>(static_cast<uint64_t>(v.ib(i)) << s));
         };
-        t[FPR] = [](VM& v, I i) {
-            std::cout << v.fa(i) << "\n";
+        t[SHR] = [](VM& v, I i) {
+            int64_t s = v.ic(i);
+            if (s < 0) throw VMError("negative shift", v.pc - 1, i);
+            v.setIntA(i, s >= 64 ? (v.ib(i) < 0 ? -1 : 0) : v.ib(i) >> s);
         };
 
         t[CALL] = [](VM& v, I i) {

@@ -29,10 +29,12 @@ enum Opcode {
     F2I,
 
     EQ,
+    NE,
     LT,
     LE,
 
     FEQ,
+    FNE,
     FLT,
     FLE,
 
@@ -41,6 +43,14 @@ enum Opcode {
 
     PR,
     FPR,
+    CPR,
+
+    NOT,
+    BAND,
+    BOR,
+    BXOR,
+    SHL,
+    SHR,
 
     CALL,
     RET,
