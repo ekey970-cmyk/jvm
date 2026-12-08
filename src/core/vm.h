@@ -9,7 +9,8 @@
 #include "core/value.h"
 #include "heap/heap.h"
 
-constexpr int64_t STACK_SIZE = 256 * 256;
+constexpr size_t FRAME_SIZE = 256;
+constexpr size_t MAX_STACK_SIZE = 1 << 20;
 constexpr int64_t HEAP_SIZE = 12345;
 
 class VMError : public std::runtime_error {
@@ -55,13 +56,14 @@ class VM {
 
     int64_t divisor(const Instruction& i);
     void jump(const Instruction& i);
+    void growStack();
 
     using Handler = void (*)(VM&, const Instruction&);
 
     static const std::vector<Handler>& handlers();
 
 public:
-    explicit VM(const Program& program) : stack(STACK_SIZE), heap(HEAP_SIZE), program(program) {}
+    explicit VM(const Program& program) : stack(FRAME_SIZE), heap(HEAP_SIZE), program(program) {}
 
     bool step();
     void run();

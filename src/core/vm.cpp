@@ -6,7 +6,7 @@
 #include "core/value.h"
 
 Value& VM::reg(int64_t index) {
-    if (index < 0 || base + index >= STACK_SIZE) {
+    if (index < 0 || base + index >= stack.size()) {
         throw VMError("reg: index out of range", pc - 1, program.code[pc - 1]);
     }
     return stack[base + index];
@@ -32,6 +32,17 @@ void VM::jump(const Instruction& i) {
     if (i.d() >= program.code.size())
         throw VMError("jump out of program", pc - 1, i);
     pc = i.d();
+}
+
+void VM::growStack() {
+    size_t need = base + FRAME_SIZE;
+    if (need > MAX_STACK_SIZE) {
+        throw VMError("stack overflow", pc - 1, program.code[pc - 1]);
+    }
+
+    if (need > stack.size()) {
+        stack.resize(stack.size() * 2);
+    }
 }
 
 const std::vector<VM::Handler>& VM::handlers() {
@@ -128,6 +139,7 @@ const std::vector<VM::Handler>& VM::handlers() {
         t[CALL] = [](VM& v, I i) {
             v.frames.push(Frame{v.pc, v.base});
             v.base += i.a();
+            v.growStack();
             v.jump(i);
         };
 
