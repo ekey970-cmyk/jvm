@@ -15,9 +15,11 @@ enum Opcode {
     ADD,
     SUB,
     MUL,
-    DIV,
-    MOD,
     NEG,
+    IDIV,
+    IMOD,
+    UDIV,
+    UMOD,
 
     FADD,
     FSUB,
@@ -27,21 +29,28 @@ enum Opcode {
 
     I2F,
     F2I,
+    U2F,
+    F2U,
 
     EQ,
     NE,
-    LT,
-    LE,
+    ILT,
+    ILE,
+    ULT,
+    ULE,
 
     FEQ,
     FNE,
     FLT,
     FLE,
 
-    IN,
+    IIN,
+    UIN,
     FIN,
+    CIN,
 
-    PR,
+    IPR,
+    UPR,
     FPR,
     CPR,
 
@@ -50,7 +59,12 @@ enum Opcode {
     BOR,
     BXOR,
     SHL,
-    SHR,
+    ISHR,
+    USHR,
+
+    IEXT,
+    UEXT,
+    F32,
 
     CALL,
     RET,
@@ -60,6 +74,10 @@ enum Opcode {
 
     LOAD8,
     STORE8,
+    LOAD16,
+    STORE16,
+    LOAD32,
+    STORE32,
     LOAD64,
     STORE64,
 

@@ -11,16 +11,16 @@ int main() {
     ins.push_back(Instruction::ABC(ADD, 3, 1, 2));
     ins.push_back(Instruction::ABC(SUB, 4, 1, 2));
     ins.push_back(Instruction::ABC(MUL, 5, 1, 2));
-    ins.push_back(Instruction::ABC(DIV, 6, 1, 2));
-    ins.push_back(Instruction::ABC(MOD, 7, 1, 2));
+    ins.push_back(Instruction::ABC(IDIV, 6, 1, 2));
+    ins.push_back(Instruction::ABC(IMOD, 7, 1, 2));
     ins.push_back(Instruction::ABC(NEG, 8, 1));
 
-    ins.push_back(Instruction::ABC(PR, 3));
-    ins.push_back(Instruction::ABC(PR, 4));
-    ins.push_back(Instruction::ABC(PR, 5));
-    ins.push_back(Instruction::ABC(PR, 6));
-    ins.push_back(Instruction::ABC(PR, 7));
-    ins.push_back(Instruction::ABC(PR, 8));
+    ins.push_back(Instruction::ABC(IPR, 3));
+    ins.push_back(Instruction::ABC(IPR, 4));
+    ins.push_back(Instruction::ABC(IPR, 5));
+    ins.push_back(Instruction::ABC(IPR, 6));
+    ins.push_back(Instruction::ABC(IPR, 7));
+    ins.push_back(Instruction::ABC(IPR, 8));
 
     prg.code = ins;
 

@@ -102,24 +102,34 @@ int64_t parse_offset(const std::string& token, size_t line) {
     return parse_range(token, line, 0, 255, "offset");
 }
 
+int64_t parse_width(const std::string& token, size_t line) {
+    const int64_t value = parse_int(token, line);
+    if (value != 8 && value != 16 && value != 32) {
+        throw LoadError("width must be 8, 16 or 32: " + token, line);
+    }
+    return value;
+}
+
 const std::unordered_map<std::string, OpInfo> ops = {
-    {"STP",      {STP,     {nullptr,        nullptr,        nullptr,        nullptr}}},
+    {"STP",     {STP,     {nullptr,        nullptr,        nullptr,        nullptr}}},
 
-    {"MV",       {MV,      {parse_register, parse_register, nullptr,        nullptr}}},
-    {"LI",       {LI,      {parse_register, nullptr,        nullptr,        parse_signed16}}},
-    {"LF",       {LF,      {parse_register, nullptr,        nullptr,        parse_signed16}}},
-    {"LK",       {LK,      {parse_register, nullptr,        nullptr,        parse_unsigned16}}},
+    {"MV",      {MV,      {parse_register, parse_register, nullptr,        nullptr}}},
+    {"LI",      {LI,      {parse_register, nullptr,        nullptr,        parse_signed16}}},
+    {"LF",      {LF,      {parse_register, nullptr,        nullptr,        parse_signed16}}},
+    {"LK",      {LK,      {parse_register, nullptr,        nullptr,        parse_unsigned16}}},
 
-    {"JMP",      {JMP,     {nullptr,        nullptr,        nullptr,        parse_unsigned16}}},
-    {"JZ",       {JZ,      {parse_register, nullptr,        nullptr,        parse_unsigned16}}},
-    {"JNZ",      {JNZ,     {parse_register, nullptr,        nullptr,        parse_unsigned16}}},
+    {"JMP",     {JMP,     {nullptr,        nullptr,        nullptr,        parse_unsigned16}}},
+    {"JZ",      {JZ,      {parse_register, nullptr,        nullptr,        parse_unsigned16}}},
+    {"JNZ",     {JNZ,     {parse_register, nullptr,        nullptr,        parse_unsigned16}}},
 
-    {"ADD",      {ADD,     {parse_register, parse_register, parse_register, nullptr}}},
-    {"SUB",      {SUB,     {parse_register, parse_register, parse_register, nullptr}}},
+    {"ADD",     {ADD,     {parse_register, parse_register, parse_register, nullptr}}},
+    {"SUB",     {SUB,     {parse_register, parse_register, parse_register, nullptr}}},
     {"MUL",     {MUL,     {parse_register, parse_register, parse_register, nullptr}}},
-    {"DIV",     {DIV,     {parse_register, parse_register, parse_register, nullptr}}},
-    {"MOD",     {MOD,     {parse_register, parse_register, parse_register, nullptr}}},
     {"NEG",     {NEG,     {parse_register, parse_register, nullptr,        nullptr}}},
+    {"IDIV",    {IDIV,    {parse_register, parse_register, parse_register, nullptr}}},
+    {"IMOD",    {IMOD,    {parse_register, parse_register, parse_register, nullptr}}},
+    {"UDIV",    {UDIV,    {parse_register, parse_register, parse_register, nullptr}}},
+    {"UMOD",    {UMOD,    {parse_register, parse_register, parse_register, nullptr}}},
 
     {"FADD",    {FADD,    {parse_register, parse_register, parse_register, nullptr}}},
     {"FSUB",    {FSUB,    {parse_register, parse_register, parse_register, nullptr}}},
@@ -129,21 +139,28 @@ const std::unordered_map<std::string, OpInfo> ops = {
 
     {"I2F",     {I2F,     {parse_register, parse_register, nullptr,        nullptr}}},
     {"F2I",     {F2I,     {parse_register, parse_register, nullptr,        nullptr}}},
+    {"U2F",     {U2F,     {parse_register, parse_register, nullptr,        nullptr}}},
+    {"F2U",     {F2U,     {parse_register, parse_register, nullptr,        nullptr}}},
 
     {"EQ",      {EQ,      {parse_register, parse_register, parse_register, nullptr}}},
     {"NE",      {NE,      {parse_register, parse_register, parse_register, nullptr}}},
-    {"LT",      {LT,      {parse_register, parse_register, parse_register, nullptr}}},
-    {"LE",      {LE,      {parse_register, parse_register, parse_register, nullptr}}},
+    {"ILT",     {ILT,     {parse_register, parse_register, parse_register, nullptr}}},
+    {"ILE",     {ILE,     {parse_register, parse_register, parse_register, nullptr}}},
+    {"ULT",     {ULT,     {parse_register, parse_register, parse_register, nullptr}}},
+    {"ULE",     {ULE,     {parse_register, parse_register, parse_register, nullptr}}},
 
     {"FEQ",     {FEQ,     {parse_register, parse_register, parse_register, nullptr}}},
     {"FNE",     {FNE,     {parse_register, parse_register, parse_register, nullptr}}},
     {"FLT",     {FLT,     {parse_register, parse_register, parse_register, nullptr}}},
     {"FLE",     {FLE,     {parse_register, parse_register, parse_register, nullptr}}},
 
-    {"IN",      {IN,      {parse_register, nullptr,        nullptr,        nullptr}}},
+    {"IIN",     {IIN,     {parse_register, nullptr,        nullptr,        nullptr}}},
+    {"UIN",     {UIN,     {parse_register, nullptr,        nullptr,        nullptr}}},
     {"FIN",     {FIN,     {parse_register, nullptr,        nullptr,        nullptr}}},
+    {"CIN",     {CIN,     {parse_register, nullptr,        nullptr,        nullptr}}},
 
-    {"PR",      {PR,      {parse_register, nullptr,        nullptr,        nullptr}}},
+    {"IPR",     {IPR,     {parse_register, nullptr,        nullptr,        nullptr}}},
+    {"UPR",     {UPR,     {parse_register, nullptr,        nullptr,        nullptr}}},
     {"FPR",     {FPR,     {parse_register, nullptr,        nullptr,        nullptr}}},
     {"CPR",     {CPR,     {parse_register, nullptr,        nullptr,        nullptr}}},
 
@@ -152,15 +169,25 @@ const std::unordered_map<std::string, OpInfo> ops = {
     {"BOR",     {BOR,     {parse_register, parse_register, parse_register, nullptr}}},
     {"BXOR",    {BXOR,    {parse_register, parse_register, parse_register, nullptr}}},
     {"SHL",     {SHL,     {parse_register, parse_register, parse_register, nullptr}}},
-    {"SHR",     {SHR,     {parse_register, parse_register, parse_register, nullptr}}},
+    {"ISHR",    {ISHR,    {parse_register, parse_register, parse_register, nullptr}}},
+    {"USHR",    {USHR,    {parse_register, parse_register, parse_register, nullptr}}},
+
+    {"IEXT",    {IEXT,    {parse_register, parse_register, parse_width,    nullptr}}},
+    {"UEXT",    {UEXT,    {parse_register, parse_register, parse_width,    nullptr}}},
+    {"F32",     {F32,     {parse_register, parse_register, nullptr,        nullptr}}},
 
     {"CALL",    {CALL,    {parse_register, nullptr,        nullptr,        parse_unsigned16}}},
     {"RET",     {RET,     {parse_register, nullptr,        nullptr,        nullptr}}},
 
     {"ALLOC",   {ALLOC,   {parse_register, parse_register, nullptr,        nullptr}}},
     {"FREE",    {FREE,    {parse_register, nullptr,        nullptr,        nullptr}}},
+
     {"LOAD8",   {LOAD8,   {parse_register, parse_register, parse_offset,   nullptr}}},
     {"STORE8",  {STORE8,  {parse_register, parse_register, parse_offset,   nullptr}}},
+    {"LOAD16",  {LOAD16,  {parse_register, parse_register, parse_offset,   nullptr}}},
+    {"STORE16", {STORE16, {parse_register, parse_register, parse_offset,   nullptr}}},
+    {"LOAD32",  {LOAD32,  {parse_register, parse_register, parse_offset,   nullptr}}},
+    {"STORE32", {STORE32, {parse_register, parse_register, parse_offset,   nullptr}}},
     {"LOAD64",  {LOAD64,  {parse_register, parse_register, parse_offset,   nullptr}}},
     {"STORE64", {STORE64, {parse_register, parse_register, parse_offset,   nullptr}}},
 };

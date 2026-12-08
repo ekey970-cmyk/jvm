@@ -28,7 +28,7 @@ void GarbageCollector::collect(size_t pc, size_t base) {
         BlockInfo* block = to_check.back();
         to_check.pop_back();
         for(uint64_t off = 0; off + 8 <= block->size; ++off) {
-            uint64_t value = static_cast<uint64_t>(heap.read64(block->virt_addr + off));
+            uint64_t value = heap.read(block->virt_addr + off, 8);
             if(value == 0) continue;
             if(BlockInfo* next = heap.mark(value)) to_check.push_back(next);
         }

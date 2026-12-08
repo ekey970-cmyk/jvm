@@ -3,6 +3,22 @@
 #include <cstdint>
 #include <cstring>
 
+uint64_t Heap::physical(uint64_t addr, size_t size) const {
+    auto found = blocks.upper_bound(addr);
+    if (found == blocks.begin())
+        throw HeapError("address is not allocated");
+    --found;
+
+    if (!found->second.flag)
+        throw HeapError("use after free");
+
+    uint64_t start = found->first;
+    if (addr - start + size > found->second.size)
+        throw HeapError("access beyond allocated block");
+
+    return found->second.real_addr + (addr - start);
+}
+
 uint64_t Heap::new_addr(uint64_t size) {
     uint64_t res = next_addr;
     next_addr += size;
@@ -70,77 +86,12 @@ void Heap::free(uint64_t addr) {
     return;
 }
 
-int64_t Heap::read64(uint64_t addr) const {
-    auto found = blocks.upper_bound(addr);
-    if (found == blocks.begin())
-        throw HeapError("address is not allocated");
-    --found;
-
-    if (!found->second.flag)
-        throw HeapError("use after free");
-
-    uint64_t start = found->first;
-    uint64_t bsize = found->second.size;
-    if (addr - start + 8 > bsize)
-        throw HeapError("access beyond allocated block");
-
-    uint64_t phys = found->second.real_addr + (addr - start);
-
-    int64_t value;
-    std::memcpy(&value, memory.data() + phys, 8);
+uint64_t Heap::read(uint64_t addr, size_t size) const {
+    uint64_t value = 0;
+    std::memcpy(&value, memory.data() + physical(addr, size), size);
     return value;
 }
 
-uint8_t Heap::read8(uint64_t addr) const {
-    auto found = blocks.upper_bound(addr);
-    if (found == blocks.begin())
-        throw HeapError("address is not allocated");
-    --found;
-
-    if (!found->second.flag)
-        throw HeapError("use after free");
-
-    uint64_t start = found->first;
-    uint64_t bsize = found->second.size;
-    if (addr - start + 1 > bsize)
-        throw HeapError("access beyond allocated block");
-
-    uint64_t phys = found->second.real_addr + (addr - start);
-    return memory[phys];
-}
-
-void Heap::write64(uint64_t addr, int64_t value) {
-    auto found = blocks.upper_bound(addr);
-    if (found == blocks.begin())
-        throw HeapError("address is not allocated");
-    --found;
-
-    if (!found->second.flag)
-        throw HeapError("use after free");
-
-    uint64_t start = found->first;
-    uint64_t bsize = found->second.size;
-    if (addr - start + 8 > bsize)
-        throw HeapError("access beyond allocated block");
-
-    uint64_t phys = found->second.real_addr + (addr - start);
-    std::memcpy(memory.data() + phys, &value, 8);
-}
-
-void Heap::write8(uint64_t addr, uint8_t value) {
-    auto found = blocks.upper_bound(addr);
-    if (found == blocks.begin())
-        throw HeapError("address is not allocated");
-    --found;
-
-    if (!found->second.flag)
-        throw HeapError("use after free");
-
-    uint64_t start = found->first;
-    uint64_t bsize = found->second.size;
-    if (addr - start + 1 > bsize)
-        throw HeapError("access beyond allocated block");
-
-    uint64_t phys = found->second.real_addr + (addr - start);
-    memory[phys] = value;
+void Heap::write(uint64_t addr, uint64_t value, size_t size) {
+    std::memcpy(memory.data() + physical(addr, size), &value, size);
 }

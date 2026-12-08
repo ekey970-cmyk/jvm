@@ -145,7 +145,7 @@ class Generator {
                     uint8_t r = 0;
                     for (const auto &arg : call->args) {
                         r = genExpr(*arg);
-                        emit(Instruction::ABC(PR, r));
+                        emit(Instruction::ABC(IPR, r));
                     }
                     return r;
                 } else if (name->name == "println") {
@@ -161,14 +161,14 @@ class Generator {
                             emit(Instruction::ABC(CPR, ns));
                         }
                         r = genExpr(*call->args[i]);
-                        emit(Instruction::ABC(PR, r));
+                        emit(Instruction::ABC(IPR, r));
                     }
 
                     emit(Instruction::ABC(CPR, nl));
                     return r;
                 } else if (name->name == "input") {
                     uint8_t r = top++;
-                    emit(Instruction::ABC(IN, r));
+                    emit(Instruction::ABC(IIN, r));
                     return r;
                 }
 
@@ -233,10 +233,10 @@ class Generator {
                 emit(Instruction::ABC(MUL, rr, rleft, rright));
                 break;
             case TokenType::Quo:
-                emit(Instruction::ABC(DIV, rr, rleft, rright));
+                emit(Instruction::ABC(IDIV, rr, rleft, rright));
                 break;
             case TokenType::Rem:
-                emit(Instruction::ABC(MOD, rr, rleft, rright));
+                emit(Instruction::ABC(IMOD, rr, rleft, rright));
                 break;
             case TokenType::Eql:
                 emit(Instruction::ABC(EQ, rr, rleft, rright));
@@ -245,16 +245,16 @@ class Generator {
                 emit(Instruction::ABC(NE, rr, rleft, rright));
                 break;
             case TokenType::Lss:
-                emit(Instruction::ABC(LT, rr, rleft, rright));
+                emit(Instruction::ABC(ILT, rr, rleft, rright));
                 break;
             case TokenType::Leq:
-                emit(Instruction::ABC(LE, rr, rleft, rright));
+                emit(Instruction::ABC(ILE, rr, rleft, rright));
                 break;
             case TokenType::Gtr:
-                emit(Instruction::ABC(LT, rr, rright, rleft));
+                emit(Instruction::ABC(ILT, rr, rright, rleft));
                 break;
             case TokenType::Geq:
-                emit(Instruction::ABC(LE, rr, rright, rleft));
+                emit(Instruction::ABC(ILE, rr, rright, rleft));
                 break;
 
             default:

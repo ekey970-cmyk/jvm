@@ -45,6 +45,22 @@ void VM::growStack() {
     }
 }
 
+int64_t VM::shift(const Instruction& i) {
+    int64_t s = ic(i);
+    if (s < 0) {
+        throw VMError("negative shift", pc - 1, i);
+    }
+    return s;
+}
+
+int VM::width(const Instruction& i) {
+    int c = i.c();
+    if (c != 8 && c != 16 && c != 32) {
+        throw VMError("extension width must be 8, 16 or 32", pc - 1, i);
+    }
+    return c;
+}
+
 const std::vector<VM::Handler>& VM::handlers() {
     static const std::vector<Handler> t = [] {
         using I = const Instruction&;
@@ -71,15 +87,29 @@ const std::vector<VM::Handler>& VM::handlers() {
         t[ADD] = [](VM& v, I i) { v.setIntA(i, v.ib(i) + v.ic(i)); };
         t[SUB] = [](VM& v, I i) { v.setIntA(i, v.ib(i) - v.ic(i)); };
         t[MUL] = [](VM& v, I i) { v.setIntA(i, v.ib(i) * v.ic(i)); };
-        t[DIV] = [](VM& v, I i) {
+        t[NEG] = [](VM& v, I i) { v.setIntA(i, -v.ib(i)); };
+        t[IDIV] = [](VM& v, I i) {
             int64_t c = v.divisor(i);
             v.setIntA(i, v.ib(i) / c);
         };
-        t[MOD] = [](VM& v, I i) {
+        t[IMOD] = [](VM& v, I i) {
             int64_t c = v.divisor(i);
             v.setIntA(i, v.ib(i) % c);
         };
-        t[NEG] = [](VM& v, I i) { v.setIntA(i, -v.ib(i)); };
+        t[UDIV] = [](VM& v, I i) {
+            uint64_t c = v.uc(i);
+            if (c == 0) {
+                throw VMError("division by zero", v.pc - 1, i);
+            }
+            v.setUintA(i, v.ub(i) / c);
+        };
+        t[UMOD] = [](VM& v, I i) {
+            uint64_t c = v.uc(i);
+            if (c == 0) {
+                throw VMError("division by zero", v.pc - 1, i);
+            }
+            v.setUintA(i, v.ub(i) % c);
+        };
 
         t[FADD] = [](VM& v, I i) { v.setFloatA(i, v.fb(i) + v.fc(i)); };
         t[FSUB] = [](VM& v, I i) { v.setFloatA(i, v.fb(i) - v.fc(i)); };
@@ -87,28 +117,35 @@ const std::vector<VM::Handler>& VM::handlers() {
         t[FDIV] = [](VM& v, I i) { v.setFloatA(i, v.fb(i) / v.fc(i)); };
         t[FNEG] = [](VM& v, I i) { v.setFloatA(i, -v.fb(i)); };
 
-        t[I2F] = [](VM& v, I i) {
-            v.setFloatA(i, static_cast<double>(v.ib(i)));
-        };
-        t[F2I] = [](VM& v, I i) {
-            v.setIntA(i, static_cast<int64_t>(v.fb(i)));
-        };
+        t[I2F] = [](VM& v, I i) { v.setFloatA(i, static_cast<double>(v.ib(i))); };
+        t[F2I] = [](VM& v, I i) { v.setIntA(i, static_cast<int64_t>(v.fb(i))); };
+        t[U2F] = [](VM& v, I i) { v.setFloatA(i, static_cast<double>(v.ub(i))); };
+        t[F2U] = [](VM& v, I i) { v.setUintA(i, static_cast<uint64_t>(v.fb(i))); };
 
         t[EQ] = [](VM& v, I i) { v.setIntA(i, v.ib(i) == v.ic(i)); };
-        t[NE]  = [](VM& v, I i) { v.setIntA(i, v.ib(i) != v.ic(i)); };
-        t[LT] = [](VM& v, I i) { v.setIntA(i, v.ib(i) < v.ic(i)); };
-        t[LE] = [](VM& v, I i) { v.setIntA(i, v.ib(i) <= v.ic(i)); };
+        t[NE] = [](VM& v, I i) { v.setIntA(i, v.ib(i) != v.ic(i)); };
+        t[ILT] = [](VM& v, I i) { v.setIntA(i, v.ib(i) < v.ic(i)); };
+        t[ILE] = [](VM& v, I i) { v.setIntA(i, v.ib(i) <= v.ic(i)); };
+        t[ULT] = [](VM& v, I i) { v.setIntA(i, v.ub(i) < v.uc(i)); };
+        t[ULE] = [](VM& v, I i) { v.setIntA(i, v.ub(i) <= v.uc(i)); };
 
         t[FEQ] = [](VM& v, I i) { v.setIntA(i, v.fb(i) == v.fc(i)); };
         t[FNE] = [](VM& v, I i) { v.setIntA(i, v.fb(i) != v.fc(i)); };
         t[FLT] = [](VM& v, I i) { v.setIntA(i, v.fb(i) < v.fc(i)); };
         t[FLE] = [](VM& v, I i) { v.setIntA(i, v.fb(i) <= v.fc(i)); };
 
-        t[IN] = [](VM& v, I i) {
+        t[IIN] = [](VM& v, I i) {
             int64_t x;
             if (!(std::cin >> x))
-                throw VMError("IN: expected an integer", v.pc - 1, i);
+                throw VMError("IIN: expected an integer", v.pc - 1, i);
             v.setIntA(i, x);
+        };
+        t[UIN] = [](VM& v, I i) {
+            uint64_t x;
+            std::cin >> std::ws;
+            if (std::cin.peek() == '-' || !(std::cin >> x))
+                throw VMError("UIN: expected an unsigned integer", v.pc - 1, i);
+            v.setUintA(i, x);
         };
         t[FIN] = [](VM& v, I i) {
             double x;
@@ -116,24 +153,37 @@ const std::vector<VM::Handler>& VM::handlers() {
                 throw VMError("FIN: expected a number", v.pc - 1, i);
             v.setFloatA(i, x);
         };
-        t[PR] = [](VM& v, I i) { std::cout << v.ia(i); };
+        t[CIN] = [](VM& v, I i) { v.setIntA(i, std::cin.get()); };
+
+        t[IPR] = [](VM& v, I i) { std::cout << v.ia(i); };
+        t[UPR] = [](VM& v, I i) { std::cout << v.ua(i); };
         t[FPR] = [](VM& v, I i) { std::cout << v.fa(i); };
         t[CPR] = [](VM& v, I i) { std::cout << static_cast<char>(v.ia(i)); };
 
-        t[NOT]  = [](VM& v, I i) { v.setIntA(i, v.ib(i) == 0); };
+        t[NOT] = [](VM& v, I i) { v.setIntA(i, v.ib(i) == 0); };
         t[BAND] = [](VM& v, I i) { v.setIntA(i, v.ib(i) & v.ic(i)); };
-        t[BOR]  = [](VM& v, I i) { v.setIntA(i, v.ib(i) | v.ic(i)); };
+        t[BOR] = [](VM& v, I i) { v.setIntA(i, v.ib(i) | v.ic(i)); };
         t[BXOR] = [](VM& v, I i) { v.setIntA(i, v.ib(i) ^ v.ic(i)); };
-
         t[SHL] = [](VM& v, I i) {
-            int64_t s = v.ic(i);
-            if (s < 0) throw VMError("negative shift", v.pc - 1, i);
-            v.setIntA(i, s >= 64 ? 0 : static_cast<int64_t>(static_cast<uint64_t>(v.ib(i)) << s));
+            int64_t s = v.shift(i);
+           v.setUintA(i, s >= 64 ? 0 : v.ub(i) << s);
         };
-        t[SHR] = [](VM& v, I i) {
-            int64_t s = v.ic(i);
-            if (s < 0) throw VMError("negative shift", v.pc - 1, i);
+        t[ISHR] = [](VM& v, I i) {
+            int64_t s = v.shift(i);
             v.setIntA(i, s >= 64 ? (v.ib(i) < 0 ? -1 : 0) : v.ib(i) >> s);
+        };
+        t[USHR] = [](VM& v, I i) {
+            int64_t s = v.shift(i);
+            v.setUintA(i, s >= 64 ? 0 : v.ub(i) >> s);
+        };
+
+        t[IEXT] = [](VM& v, I i) {
+            int s = 64 - v.width(i);
+            v.setIntA(i, static_cast<int64_t>(static_cast<uint64_t>(v.ib(i)) << s) >> s);
+        };
+        t[UEXT] = [](VM& v, I i) { v.setUintA(i, v.ub(i) & ((1ULL << v.width(i)) - 1)); };
+        t[F32] = [](VM& v, I i) {
+            v.setFloatA(i, static_cast<double>(static_cast<float>(v.fb(i))));
         };
 
         t[CALL] = [](VM& v, I i) {
@@ -165,21 +215,14 @@ const std::vector<VM::Handler>& VM::handlers() {
             v.heap.free(v.ia(i));
         };
 
-        t[STORE8] = [](VM& v, I i) {
-            v.heap.write8(v.ia(i) + i.c(), v.ib(i));
-        };
-
-        t[LOAD8] = [](VM& v, I i) {
-            v.setIntA(i, v.heap.read8(v.ib(i) + i.c()));
-        };
-
-        t[STORE64] = [](VM& v, I i) {
-            v.heap.write64(v.ia(i) + i.c(), v.ib(i));
-        };
-
-        t[LOAD64] = [](VM& v, I i) {
-            v.setIntA(i, v.heap.read64(v.ib(i) + i.c()));
-        };
+        t[LOAD8]   = [](VM& v, I i) { v.setUintA(i, v.heap.read(v.ub(i) + i.c(), 1)); };
+        t[STORE8]  = [](VM& v, I i) { v.heap.write(v.ua(i) + i.c(), v.ub(i), 1); };
+        t[LOAD16]  = [](VM& v, I i) { v.setUintA(i, v.heap.read(v.ub(i) + i.c(), 2)); };
+        t[STORE16] = [](VM& v, I i) { v.heap.write(v.ua(i) + i.c(), v.ub(i), 2); };
+        t[LOAD32]  = [](VM& v, I i) { v.setUintA(i, v.heap.read(v.ub(i) + i.c(), 4)); };
+        t[STORE32] = [](VM& v, I i) { v.heap.write(v.ua(i) + i.c(), v.ub(i), 4); };
+        t[LOAD64]  = [](VM& v, I i) { v.setUintA(i, v.heap.read(v.ub(i) + i.c(), 8)); };
+        t[STORE64] = [](VM& v, I i) { v.heap.write(v.ua(i) + i.c(), v.ub(i), 8); };
 
         return t;
     }();

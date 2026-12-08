@@ -27,6 +27,8 @@ class Heap {
     uint64_t next_addr = 1ULL << 32;
     uint64_t offset = 0;
 
+    uint64_t physical(uint64_t addr, size_t size) const;
+
     uint64_t new_addr(uint64_t size);
     uint64_t compress();
     bool try_alloc(uint64_t size, uint64_t& addr);
@@ -40,10 +42,8 @@ public:
     uint64_t alloc(uint64_t size);
     void free(uint64_t addr);
 
-    uint8_t read8(uint64_t addr) const;
-    int64_t read64(uint64_t addr) const;
-    void write8(uint64_t addr, uint8_t value);
-    void write64(uint64_t addr, int64_t value);
+    uint64_t read(uint64_t addr, size_t size) const;
+    void write(uint64_t addr, uint64_t value, size_t size);
 
     void unmark_all();
     BlockInfo* mark(uint64_t addr);
