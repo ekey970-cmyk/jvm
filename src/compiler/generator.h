@@ -129,9 +129,15 @@ class Generator {
     uint8_t genExpr(const ast::Expr &e) {
         if (auto *lit = dynamic_cast<const ast::IntLit *>(&e)) {
             uint8_t r = top++;
-            emit(Instruction::AD(LI, r, static_cast<int32_t>(lit->value)));
+            if (lit->value >= INT16_MIN && lit->value <= INT16_MAX) {
+                emit(Instruction::AD(LI, r, static_cast<int32_t>(lit->value)));
+            } else {
+                out.constants.push_back({Constant::Type::Int, Value::Int(lit->value)});
+                emit(Instruction::AD(LK, r, static_cast<int32_t>(out.constants.size() - 1)));
+            }
             return r;
         }
+
         if (auto *call = dynamic_cast<const ast::Call *>(&e)) {
             auto *name = dynamic_cast<const ast::Ident *>(call->callee.get());
             if (name) {
