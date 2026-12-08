@@ -72,7 +72,7 @@ class Generator {
         }
         if (auto *e = dynamic_cast<const ast::If *>(&s)) {
             uint8_t rc = genExpr(*e->cond);
-            size_t jz = emit(Instruction::AD(JZ, rc, 0));
+            size_t jz = emit(Instruction::AD(JZ, rc));
 
             genBlock(*e->then);
 
@@ -81,7 +81,7 @@ class Generator {
                 return;
             }
 
-            size_t jmp = emit(Instruction::AD(JMP, 0, 0));
+            size_t jmp = emit(Instruction::AD(JMP));
             out.code[jz] = Instruction::AD(JZ, rc, static_cast<int32_t>(out.code.size()));
 
             genStmt(*e->elseBranch);
@@ -97,7 +97,7 @@ class Generator {
 
             size_t start = out.code.size();
             uint8_t rc = genExpr(*e->cond);
-            size_t jz = emit(Instruction::AD(JZ, rc, 0));
+            size_t jz = emit(Instruction::AD(JZ, rc));
 
             genBlock(*e->body);
             if (e->step) {
@@ -180,7 +180,7 @@ class Generator {
                     emit(Instruction::ABC(MV, base + i, r));
                 }
 
-                size_t at = emit(Instruction::AD(CALL, base, 0));
+                size_t at = emit(Instruction::AD(CALL, base));
                 calls.push_back({at, name->name});
 
                 if (call->args.empty()) {
@@ -273,8 +273,8 @@ public:
         funcAddr.clear();
         calls.clear();
 
-        size_t callMain = emit(Instruction::AD(CALL, 0, 0));
-        emit(Instruction::ABC(STP, 0));
+        size_t callMain = emit(Instruction::AD(CALL));
+        emit(Instruction::ABC(STP));
 
         for (const auto &f : module.funcs) {
             genFunc(*f);
