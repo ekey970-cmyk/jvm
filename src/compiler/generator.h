@@ -8,6 +8,7 @@
 #include <unordered_map>
 
 #include "compiler/parser.h"
+#include "core/opcodes.h"
 #include "core/program.h"
 
 
@@ -135,12 +136,29 @@ class Generator {
             auto *name = dynamic_cast<const ast::Ident *>(call->callee.get());
             if (name) {
                 if (name->name == "print") {
-
                     uint8_t r = 0;
                     for (const auto &arg : call->args) {
                         r = genExpr(*arg);
                         emit(Instruction::ABC(PR, r));
                     }
+                    return r;
+                } else if (name->name == "println") {
+                    uint8_t r = 0;
+                    uint8_t nl = top++;
+                    uint8_t ns = top++;
+
+                    emit(Instruction::AD(LI, nl, '\n'));
+                    emit(Instruction::AD(LI, ns, ' '));
+
+                    for (size_t i = 0; i < call->args.size(); i++) {
+                        if (i > 0) {
+                            emit(Instruction::ABC(CPR, ns));
+                        }
+                        r = genExpr(*call->args[i]);
+                        emit(Instruction::ABC(PR, r));
+                    }
+
+                    emit(Instruction::ABC(CPR, nl));
                     return r;
                 } else if (name->name == "input") {
                     uint8_t r = top++;
@@ -172,6 +190,25 @@ class Generator {
             }
             return it->second;
         }
+        if (auto *un = dynamic_cast<const ast::Unary *>(&e)) {
+            uint8_t ro = genExpr(*un->operand);
+
+            uint8_t rr = top++;
+
+            switch (un->op) {
+            case TokenType::Sub:
+                emit(Instruction::ABC(NEG, rr, ro));
+                break;
+            case TokenType::Not:
+                emit(Instruction::ABC(NOT, rr, ro));
+                break;
+            default:
+                throw std::runtime_error("line " + std::to_string(un->line) + ": operator not supported yet");
+            }
+
+            return rr;
+        }
+
 
         if (auto *bin = dynamic_cast<const ast::Binary *>(&e)) {
             uint8_t rleft = genExpr(*bin->left);
@@ -197,6 +234,9 @@ class Generator {
                 break;
             case TokenType::Eql:
                 emit(Instruction::ABC(EQ, rr, rleft, rright));
+                break;
+            case TokenType::Neq:
+                emit(Instruction::ABC(NE, rr, rleft, rright));
                 break;
             case TokenType::Lss:
                 emit(Instruction::ABC(LT, rr, rleft, rright));
